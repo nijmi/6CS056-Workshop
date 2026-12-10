@@ -2,34 +2,36 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CourseController;
 use App\Http\Controllers\StudentController;
 
+
+// Home page
 Route::get('/', function () {
     return view('welcome');
 });
 
-Route::middleware('guest')->group(function () {
-    Route::get('/login', [AuthController::class, 'showLogin'])
-        ->name('login');
 
-    Route::post('/login', [AuthController::class, 'login'])
-        ->name('login.submit');
+// ===============================
+// COURSE ROUTES
+// ===============================
 
-    Route::get('/register', [AuthController::class, 'showRegister'])
-        ->name('register');
+// Course search (must be before resource)
+Route::get('/courses/search', [CourseController::class, 'search'])
+    ->name('courses.search');
 
-    Route::post('/register', [AuthController::class, 'register'])
-        ->name('register.submit');
-});
+// Course CRUD routes
+Route::resource('courses', CourseController::class);
 
-Route::middleware('auth')->group(function () {
 
-    Route::post('/logout', [AuthController::class, 'logout'])
-        ->name('logout');
+// ===============================
+// STUDENT ROUTES
+// ===============================
 
-    Route::resource('courses', CourseController::class);
+// Student data for Fetch API and pagination
+Route::get('/students/data', [StudentController::class, 'data'])
+    ->name('students.data');
 
-    Route::resource('students', StudentController::class);
-});
+// Student CRUD routes
+Route::resource('students', StudentController::class);
+

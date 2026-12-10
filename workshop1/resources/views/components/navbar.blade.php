@@ -1,19 +1,18 @@
 
 <nav>
-    @guest
-        <a href="{{ route('register') }}">Register</a>
-        <a href="{{ route('login') }}">Login</a>
-    @endguest
+    <div class="navbar">
 
-    @auth
-        <a href="{{ route('courses.index') }}">Courses</a>
-        <a href="{{ route('students.index') }}">Students</a>
+        <a href="{{ url('/') }}">
+            Home
+        </a>
 
-        <span>Welcome, {{ auth()->user()->name }}</span>
+        <a href="{{ route('courses.index') }}">
+            Courses
+        </a>
 
-        <form method="POST" action="{{ route('logout') }}">
-            @csrf
-            <button type="submit">Log Out</button>
-        </form>
-    @endauth
+        <a href="{{ route('students.index') }}">
+            Students
+        </a>
+
+    </div>
 </nav>

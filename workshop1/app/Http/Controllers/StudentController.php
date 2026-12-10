@@ -7,11 +7,59 @@ use Illuminate\Validation\Rule;
 
 class StudentController extends Controller
 {
-    // Display all students
+    // Display student page
     public function index()
     {
-        return view('student.list', [
-            'students' => Student::all(),
+        // Students will be loaded using Fetch API
+        return view('student.list');
+    }
+
+    // Load students using Fetch API with search and pagination
+    public function data(Request $request)
+    {
+        // Get search term
+        $search = $request->input('search', '');
+
+        // Get requested page
+        $page = max(1, (int) $request->input('page', 1));
+
+        // Students per page
+        $perPage = 10;
+
+        // Create student query
+        $query = Student::query();
+
+        // Apply search condition
+        if (!empty($search)) {
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'LIKE', '%' . $search . '%')
+                  ->orWhere('email', 'LIKE', '%' . $search . '%')
+                  ->orWhere('course', 'LIKE', '%' . $search . '%')
+                  ->orWhere('phone', 'LIKE', '%' . $search . '%');
+            });
+        }
+
+        // Get total number of students
+        $totalStudents = $query->count();
+
+        // Calculate last page
+        $lastPage = max(1, (int) ceil($totalStudents / $perPage));
+
+        // Make sure requested page is valid
+        $page = min($page, $lastPage);
+
+        // Get students for current page
+        $students = $query
+            ->latest()
+            ->skip(($page - 1) * $perPage)
+            ->take($perPage)
+            ->get();
+
+        // Return JSON response
+        return response()->json([
+            'students' => $students,
+            'current_page' => $page,
+            'last_page' => $lastPage,
         ]);
     }
 
