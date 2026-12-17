@@ -4,13 +4,17 @@ namespace App\Http\Controllers;
 
 use App\Models\Course;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 
 class CourseController extends Controller
 {
-    // Display all courses
-    public function index()
+    // Display courses belonging to the logged-in user.
+    // Admin can view all courses.
+    public function index(Request $request)
     {
-        $courses = Course::latest()->get();
+        $courses = $request->user()->role === 'admin'
+            ? Course::latest()->get()
+            : $request->user()->courses()->latest()->get();
 
         return view('course.list', [
             'courses' => $courses,
@@ -23,7 +27,7 @@ class CourseController extends Controller
         return view('course.create');
     }
 
-    // Save new course
+    // Save new course and assign the logged-in user as owner
     public function store(Request $request)
     {
         $validated = $request->validate([
@@ -33,7 +37,7 @@ class CourseController extends Controller
             'difficulty' => 'required|string|max:255',
         ]);
 
-        $course = Course::create($validated);
+        $request->user()->courses()->create($validated);
 
         return redirect()
             ->route('courses.index')
@@ -43,6 +47,8 @@ class CourseController extends Controller
     // Show course details
     public function show(Course $course)
     {
+        Gate::authorize('manage-course', $course);
+
         return view('course.detail', [
             'course' => $course,
         ]);
@@ -51,6 +57,8 @@ class CourseController extends Controller
     // Show edit form
     public function edit(Course $course)
     {
+        Gate::authorize('manage-course', $course);
+
         return view('course.edit', [
             'course' => $course,
         ]);
@@ -59,6 +67,8 @@ class CourseController extends Controller
     // Update course
     public function update(Request $request, Course $course)
     {
+        Gate::authorize('manage-course', $course);
+
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'duration' => 'required|string|max:255',
@@ -76,6 +86,8 @@ class CourseController extends Controller
     // Delete course
     public function destroy(Course $course)
     {
+        Gate::authorize('manage-course', $course);
+
         $course->delete();
 
         return redirect()
@@ -88,13 +100,19 @@ class CourseController extends Controller
     {
         $search = $request->input('search', '');
 
-        $courses = Course::where(
+        $query = Course::where(
             'name',
             'LIKE',
             '%' . $search . '%'
-        )
-        ->latest()
-        ->get();
+        );
+
+        // Admin can search all courses.
+        // Regular users can search only their own courses.
+        if ($request->user()->role !== 'admin') {
+            $query->where('user_id', $request->user()->id);
+        }
+
+        $courses = $query->latest()->get();
 
         return response()->json($courses);
     }
